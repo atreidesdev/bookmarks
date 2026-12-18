@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Личные закладки в браузере: добавление ссылок, поиск, теги, импорт и экспорт. Работает на GitHub Pages.">
+<meta name="theme-color" content="#0e1116">
+<title>Мои закладки</title>
+<style>
+  :root, [data-theme="dark"]{
+    --bg:#0e1116; --bg2:#12161f; --card:#171c26; --card-hover:#1c2331;
+    --text:#e8ecf3; --muted:#9aa3b2; --border:#242d3d;
+    --accent:#6c8cff; --accent2:#8b6cff; --danger:#ff6b6b; --gold:#ffc94d;
+    --input:#0f141c; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  [data-theme="light"]{
+    --bg:#f3f5f9; --bg2:#ffffff; --card:#ffffff; --card-hover:#f7f9ff;
+    --text:#1b2330; --muted:#687386; --border:#dde3ee;
+    --accent:#4f6ef7; --accent2:#7b5cff; --danger:#e5484d; --gold:#e8a200;
+    --input:#ffffff; --shadow:0 10px 30px rgba(30,45,90,.10);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    min-height:100vh;
+  }
+  a{color:inherit}
+  .hidden{display:none!important}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+
+  /* ---------- Header ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    background:color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:10px;font-size:22px;text-decoration:none;font-weight:600}
+  .logo b{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .logo .mark{
+    width:40px;height:40px;display:grid;place-items:center;font-size:21px;border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:var(--shadow);
+  }
+  .top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .search-row{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .search-box{
+    flex:1;min-width:240px;display:flex;align-items:center;gap:10px;
+    background:var(--input);border:1px solid var(--border);border-radius:14px;padding:0 14px;
+  }
+  .search-box:focus-within{border-color:var(--accent)}
+  .search-box input{
+    flex:1;background:transparent;border:0;outline:none;color:var(--text);
+    font-size:16px;padding:13px 0;
+  }
+  .search-box kbd{color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:2px 7px;font-size:12px;font-family:inherit}
+
+  .btn,.icon-btn,select,input[type="text"],input[type="url"],textarea{
+    font-family:inherit;font-size:15px;
+  }
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    border:1px solid var(--border);background:var(--card);color:var(--text);
+    padding:10px 16px;border-radius:12px;font-weight:600;text-decoration:none;
+    transition:transform .08s ease,border-color .15s ease,background .15s ease;
+  }
+  .btn:hover{border-color:var(--accent);background:var(--card-hover)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.08);background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .btn.danger-outline{border-color:var(--danger);color:var(--danger);background:transparent}
+  .btn.danger-outline:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+  .btn.wide{width:100%;justify-content:flex-start}
+  .btn.wide small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+  .icon-btn{
+    width:42px;height:42px;border-radius:12px;cursor:pointer;font-size:18px;
+    border:1px solid var(--border);background:var(--card);color:var(--text);
+    display:inline-grid;place-items:center;
+  }
+  .icon-btn:hover{border-color:var(--accent)}
+  select{
+    background:var(--input);color:var(--text);border:1px solid var(--border);
+    border-radius:12px;padding:0 12px;height:48px;cursor:pointer;outline:none;
+  }
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;padding:14px 0 4px}
+  .chip{
+    border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;
+    padding:7px 13px;border-radius:999px;font-size:14px;font-family:inherit;
+    display:inline-flex;gap:7px;align-items:center;
+  }
+  .chip:hover{color:var(--text);border-color:var(--accent)}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip .count{font-size:12px;opacity:.8;background:rgba(127,127,127,.25);padding:1px 7px;border-radius:999px}
+  .chips.folders{padding-bottom:0}
+  .chip.folder.active{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  .chip.add-folder{border-style:dashed;color:var(--accent)}
+  .chip.add-folder:hover{border-color:var(--accent)}
+  .stats{color:var(--muted);font-size:13px;padding:6px 0 14px}
+
+  /* ---------- Группы по папкам ---------- */
+  .folder-group{margin-bottom:34px}
+  .folder-head{display:flex;align-items:center;gap:8px;margin:4px 0 16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+  .folder-head .spacer{flex:1}
+  .folder-title{
+    display:inline-flex;align-items:center;gap:9px;cursor:pointer;background:none;border:0;color:var(--text);
+    font-family:inherit;font-size:19px;font-weight:800;padding:4px 2px;border-radius:8px;
+  }
+  .folder-title:hover{color:var(--accent)}
+  .folder-count{background:rgba(127,127,127,.22);color:var(--muted);font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .folder-empty{color:var(--muted);border:1.5px dashed var(--border);border-radius:16px;padding:24px;text-align:center}
+  .folder-pill{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+  .hint{display:block;color:var(--muted);font-size:12px;margin-top:6px;text-transform:none;letter-spacing:normal;font-weight:400}
+  .selection-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-top:12px}
+  .selection-bar b{margin-right:auto}
+  .select-check{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;flex:none}
+  .card.dragging{opacity:.42;transform:scale(.98)}
+  .card.drag-over{border-color:var(--accent2);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent2) 28%,transparent)}
+  .drag-placeholder{min-height:150px;border:2px dashed var(--accent2);border-radius:18px;background:color-mix(in srgb,var(--accent2) 9%,transparent)}
+  .drag-handle{cursor:grab;color:var(--muted);font-size:18px;user-select:none;touch-action:none}
+  .drag-handle:active{cursor:grabbing}
+  .card.selected{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 23%,transparent)}
+  .bulk-panel{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--card));border-radius:16px;padding:16px;margin-bottom:12px}
+  .bulk-panel h3{margin:0 0 8px}
+  .bulk-panel textarea{width:100%;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;resize:vertical;font:inherit}
+  #bookmarkForm.bulk-mode > .field,#bookmarkForm.bulk-mode > .check,#bookmarkForm.bulk-mode > #dupWarn,#bookmarkForm.bulk-mode > .modal-actions{display:none}
+
+  /* ---------- Grid / cards ---------- */
+  main{padding:22px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:16px}
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;
+    display:flex;flex-direction:column;gap:9px;transition:border-color .15s ease,transform .12s ease,background .15s ease;
+  }
+  .card:hover{border-color:var(--accent);background:var(--card-hover);transform:translateY(-2px)}
+  .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .fav-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+  .favicon{width:42px;height:42px;border-radius:12px;background:var(--input);border:1px solid var(--border);object-fit:contain;padding:6px;flex:none}
+  .fav-fallback{
+    width:42px;height:42px;border-radius:12px;flex:none;display:none;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:18px;
+  }
+  .star{
+    border:0;background:transparent;cursor:pointer;font-size:20px;line-height:1;color:var(--muted);
+    padding:4px;border-radius:8px;flex:none;
+  }
+  .star:hover{color:var(--gold)}
+  .star.active{color:var(--gold)}
+  .card h3{margin:0;font-size:17px;line-height:1.3}
+  .card h3 a{text-decoration:none}
+  .card h3 a:hover{color:var(--accent)}
+  .card h3,.card .desc{
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .url{
+    color:var(--muted);text-decoration:none;font-size:13px;word-break:break-all;
+    display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .url:hover{color:var(--accent)}
+  .desc{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+  .tag{
+    border:1px solid var(--border);background:var(--input);color:var(--muted);cursor:pointer;
+    font-size:12px;font-family:inherit;padding:4px 10px;border-radius:999px;
+  }
+  .tag:hover{color:var(--accent);border-color:var(--accent)}
+  .card-actions{display:flex;gap:8px;align-items:center;border-top:1px solid var(--border);padding-top:12px;margin-top:4px}
+  .open-btn{
+    flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:14px;
+    background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);
+    padding:9px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+  }
+  .open-btn:hover{background:var(--accent);color:#fff}
+  .mini-btn{
+    border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;
+    width:36px;height:36px;border-radius:10px;font-size:16px;display:inline-grid;place-items:center;font-family:inherit;
+  }
+  .mini-btn:hover{color:var(--text);border-color:var(--accent)}
+  .mini-btn.danger:hover{color:var(--danger);border-color:var(--danger)}
+
+  .empty{
+    text-align:center;padding:64px 20px;border:1.5px dashed var(--border);border-radius:22px;color:var(--muted);
+  }
+  .empty .big{font-size:52px;margin-bottom:12px}
+  .empty h2{color:var(--text);margin:0 0 8px}
+  .empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+
+  .foot{color:var(--muted);font-size:13px;line-height:1.6;padding:26px 20px 40px;text-align:center}
+
+  /* ---------- Modals ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+    display:grid;place-items:center;padding:18px;overflow-y:auto;
+  }
+  .modal{
+    width:min(560px,100%);background:var(--bg2);border:1px solid var(--border);border-radius:20px;
+    padding:26px;position:relative;box-shadow:var(--shadow);margin:auto;
+  }
+  .modal h2{margin:0 34px 6px 0;font-size:21px}
+  .modal h3{margin:22px 0 10px;font-size:16px}
+  .modal .muted{color:var(--muted);font-size:14px;line-height:1.5}
+  .close-x{
+    position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;cursor:pointer;
+    border:1px solid var(--border);background:var(--card);color:var(--text);font-size:17px;font-family:inherit;
+  }
+  .close-x:hover{border-color:var(--danger);color:var(--danger)}
+  .field{display:block;margin-top:16px}
+  .field > span{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.04em}
+  .field input[type="text"],.field input[type="url"],.field textarea{
+    width:100%;background:var(--input);color:var(--text);border:1px solid var(--border);
+    border-radius:12px;padding:12px 14px;outline:none;resize:vertical;
+  }
+  .field input:focus,.field textarea:focus{border-color:var(--accent)}
+  .check{display:flex;gap:10px;align-items:center;margin-top:18px;cursor:pointer;font-size:15px}
+  .check input{width:18px;height:18px;accent-color:var(--accent)}
+  .radio{display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer;font-size:15px;line-height:1.4}
+  .radio input{margin-top:3px;width:17px;height:17px;accent-color:var(--accent)}
+  .radio small{display:block;color:var(--muted);font-size:13px}
+  .radio.danger{color:var(--danger)}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;flex-wrap:wrap}
+  .warn{
+    margin-top:14px;padding:11px 14px;border-radius:12px;font-size:14px;
+    background:color-mix(in srgb,var(--gold) 14%,transparent);border:1px solid var(--gold);color:var(--text);
+  }
+  .dropzone{
+    border:1.5px dashed var(--border);border-radius:16px;padding:26px 18px;text-align:center;color:var(--muted);
+    transition:border-color .15s ease,background .15s ease;
+  }
+  .dropzone.drag{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text)}
+  .dropzone .dz-big{font-size:30px;margin-bottom:8px}
+  .btn-stack{display:grid;gap:10px}
+  .drop-hint{
+    position:fixed;inset:14px;z-index:80;border:3px dashed var(--accent);border-radius:24px;
+    background:color-mix(in srgb,var(--bg) 82%,transparent);display:grid;place-items:center;
+    font-size:24px;font-weight:800;pointer-events:none;text-align:center;padding:20px;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;
+    background:var(--text);color:var(--bg);padding:13px 20px;border-radius:14px;font-weight:600;
+    box-shadow:var(--shadow);max-width:min(92vw,560px);text-align:center;font-size:15px;
+  }
+  @media (max-width:640px){
+    .top-actions .btn .lbl{display:none}
+    .search-box kbd{display:none}
+    .modal{padding:20px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="logo" href="#" id="logoLink"><span class="mark">🔖</span><span>Мои&nbsp;<b>закладки</b></span></a>
+    <div class="top-actions">
+      <button id="themeBtn" class="icon-btn" title="Светлая / тёмная тема" aria-label="Переключить тему">☀️</button>
+      <button id="dataBtn" class="btn">⇅ <span class="lbl">Импорт / Экспорт</span></button>
+      <button id="addBtn" class="btn primary">＋ <span class="lbl">Добавить ссылку</span></button>
+    </div>
+  </div>
+  <div class="wrap search-row">
+    <label class="search-box">🔍
+      <input id="searchInput" type="search" placeholder="Поиск по названию, адресу, описанию и тегам…" autocomplete="off">
+      <kbd>Ctrl + K</kbd>
+    </label>
+    <select id="sortSelect" title="Сортировка">
+      <option value="manual">Мой порядок</option>
+      <option value="fav">Сначала избранные</option>
+      <option value="new">Сначала новые</option>
+      <option value="old">Сначала старые</option>
+      <option value="az">По названию (А–Я)</option>
+      <option value="domain">По домену</option>
+    </select>
+    <button id="selectModeBtn" class="btn" title="Выбрать несколько закладок">☑ <span class="lbl">Выбрать</span></button>
+    <button id="bulkAddBtn" class="btn" title="Добавить несколько ссылок">＋ <span class="lbl">Много ссылок</span></button>
+  </div>
+  <div id="selectionBar" class="wrap selection-bar hidden">
+    <b>Выбрано: <span id="selectedCount">0</span></b>
+    <button id="selectAllBtn" class="btn">☑ Выбрать показанные</button>
+    <button id="clearSelectionBtn" class="btn">Снять выбор</button>
+    <select id="moveFolderSelect" title="Папка назначения"></select>
+    <button id="moveSelectedBtn" class="btn">📁 Переместить</button>
+    <button id="deleteSelectedBtn" class="btn danger-outline">🗑 Удалить выбранные</button>
+    <button id="exitSelectBtn" class="btn">Отмена</button>
+  </div>
+  <div class="wrap">
+    <div id="folderChips" class="chips folders"></div>
+    <div id="chips" class="chips"></div>
+    <div id="stats" class="stats"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="groups"></div>
+  <div id="empty" class="empty hidden">
+    <div class="big">🗂️</div>
+    <h2 id="emptyTitle">Пока нет закладок</h2>
+    <p id="emptyText">Добавьте первую ссылку или импортируйте закладки из браузера (Chrome, Firefox, Edge).</p>
+    <div class="row">
+      <button class="btn primary" id="emptyAddBtn">＋ Добавить ссылку</button>
+      <button class="btn" id="emptyImportBtn">⇅ Импортировать</button>
+      <button class="btn" id="sampleBtn">Загрузить примеры</button>
+    </div>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  Данные хранятся только в этом браузере (<code>localStorage</code>) — страница на GitHub Pages никуда их не отправляет.<br>
+  Регулярно делайте <b>Экспорт</b> (JSON или HTML), чтобы перенести закладки на другое устройство или восстановить после очистки браузера.<br>
+  Горячие клавиши: <code>Ctrl+K</code> — поиск, <code>Esc</code> — закрыть окно. Файл можно просто перетащить в окно браузера для импорта.
+</footer>
+
+<!-- ===== Add / edit modal ===== -->
+<div id="bookmarkModal" class="overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close-x" data-close="bookmarkModal" aria-label="Закрыть">✕</button>
+    <h2 id="modalTitle">Новая закладка</h2>
+    <form id="bookmarkForm">
+      <div id="bulkAddPanel" class="bulk-panel hidden">
+        <h3>Массовое добавление ссылок</h3>
+        <p class="muted">Ссылки будут добавлены в текущую папку: <b id="bulkFolderLabel">Без папки</b>. Вставляйте их построчно или через пробел — запятые не нужны. Названия определятся автоматически по адресу.</p>
+        <textarea id="bulkUrls" rows="8" placeholder="https://github.com
+https://developer.mozilla.org
+https://example.com"></textarea>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="bulkCancelBtn">Отмена</button>
+          <button type="button" class="btn primary" id="bulkSaveBtn">Добавить ссылки</button>
+        </div>
+      </div>
+      <input type="hidden" id="fId">
+      <label class="field"><span>Адрес сайта (URL) *</span>
+        <input type="text" id="fUrl" placeholder="https://example.com/page" required autocomplete="off">
+      </label>
+      <label class="field"><span>Название</span>
+        <input type="text" id="fTitle" placeholder="Если оставить пустым — подставится домен" autocomplete="off">
+      </label>
+      <label class="field"><span>Папка</span>
+        <input type="text" id="fFolder" list="folderList" placeholder="Выберите существующую или введите новую" autocomplete="off">
+        <datalist id="folderList"></datalist>
+        <small class="hint">Пустое поле — закладка попадёт в «Без папки». Новое название создаст папку.</small>
+      </label>
+      <label class="field"><span>Описание</span>
+        <textarea id="fDesc" rows="2" placeholder="Пара слов, зачем эта ссылка нужна"></textarea>
+      </label>
+      <label class="field"><span>Теги (через запятую)</span>
+        <input type="text" id="fTags" placeholder="Работа, Новости, Учёба" autocomplete="off">
+      </label>
+      <label class="check"><input type="checkbox" id="fFav"> ⭐ В избранное</label>
+      <div id="dupWarn" class="warn hidden"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="bookmarkModal">Отмена</button>
+        <button type="submit" class="btn primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== Import / export modal ===== -->
+<div id="dataModal" class="overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="close-x" data-close="dataModal" aria-label="Закрыть">✕</button>
+    <h2>Импорт и экспорт</h2>
+    <p class="muted">Экспорт в <b>HTML</b> можно импортировать обратно в Chrome, Firefox или Edge
+      (Диспетчер закладок → ⋮ → Импортировать). Экспорт в <b>JSON</b> — полная резервная копия этого сайта.</p>
+
+    <h3>⬇ Экспорт</h3>
+    <div class="btn-stack">
+      <button class="btn wide" id="exportJsonBtn">📄 bookmarks.json<small>Обычная резервная копия: названия, адреса, описания, теги, папки, избранное</small></button>
+      <button class="btn wide" id="exportEncryptedBtn">🔒 bookmarks.encrypted.json<small>Скрывает данные от обычного просмотра без ввода пароля</small></button>
+      <button class="btn wide" id="exportHtmlBtn">🌐 bookmarks.html<small>Стандартный файл закладок браузера (Netscape), папки как в браузере</small></button>
+    </div>
+
+    <h3>⬆ Импорт</h3>
+    <div id="dropZone" class="dropzone" tabindex="0">
+      <div class="dz-big">📥</div>
+      Перетащите сюда файл или
+      <button type="button" class="btn" id="chooseFileBtn" style="margin-left:6px">Выбрать файл…</button>
+      <div style="margin-top:10px;font-size:13px">.json этого сайта · .encrypted.json — зашифрованная копия · .html из браузера · .txt — список ссылок по одной на строку</div>
+    </div>
+    <label class="radio"><input type="radio" name="importMode" value="merge" checked>
+      <span>Добавить к существующим<small>Дубли по адресу будут пропущены</small></span></label>
+    <label class="radio danger"><input type="radio" name="importMode" value="replace">
+      <span>Заменить все<small>Текущие закладки будут удалены (попросит подтверждение)</small></span></label>
+
+    <h3>⚠ Опасная зона</h3>
+    <button class="btn danger-outline" id="clearBtn">🗑 Удалить все закладки</button>
+
+    <div class="modal-actions">
+      <button type="button" class="btn" data-close="dataModal">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div id="dropHint" class="drop-hint hidden">📥 Отпустите файл — закладки импортируются</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<input type="file" id="fileInput" accept=".json,.html,.htm,.txt,application/json,text/html,text/plain" hidden>
+
+<script>
+"use strict";
+/* ================= Константы и состояние ================= */
+const STORAGE_KEY = "my-bookmarks-v1";
+const THEME_KEY   = "my-bookmarks-theme";
+const FOLDERS_KEY = "my-bookmarks-folders-v1";
+const COLLAPSED_KEY = "my-bookmarks-collapsed-v1";
+const ALL = "__all__", FAV = "__fav__";
+const ALL_FOLDERS = "__all_folders__", NO_FOLDER = "__no_folder__";
+
+const $ = id => document.getElementById(id);
+const groupsEl = $("groups"), emptyEl = $("empty"), chipsEl = $("chips"), folderChipsEl = $("folderChips"), statsEl = $("stats");
+const searchInput = $("searchInput"), sortSelect = $("sortSelect");
+
+let bookmarks = load();
+let customFolders = loadCustomFolders();
+let collapsedFolders = loadCollapsedFolders();
+let activeFilter = ALL;
+let activeFolder = ALL_FOLDERS;
+let editingId = null;
+let selectionMode = false;
+const selectedIds = new Set();
+let draggedId = null;
+
+/* ================= Утилиты ================= */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+
+function escapeHtml(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+
+function normalizeUrl(raw){
+  let u = String(raw || "").trim();
+  if(!u) return "";
+  const m = u.match(/https?:\/\/[^\s"'<>]+/i);
+  if(m) u = m[0];
+  else if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u) && !u.startsWith("//")) u = "https://" + u;
+  if(u.startsWith("//")) u = "https:" + u;
+  try{ return new URL(u).href; }catch(e){ return ""; }
+}
+function domainOf(url){
+  try{ return new URL(url).hostname.replace(/^www\./, ""); }catch(e){ return url; }
+}
+/* Название по адресу: «developer.mozilla.org/ru/docs» -> «Mozilla · docs» */
+function guessTitle(url){
+  try{
+    const p = new URL(url);
+    const parts = p.hostname.replace(/^www\./, "").split(".");
+    const core = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
+    let name = core ? core.charAt(0).toUpperCase() + core.slice(1) : p.hostname;
+    const seg = p.pathname.split("/").filter(Boolean).pop() || "";
+    const clean = decodeURIComponent(seg).replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[-_]+/g, " ").trim();
+    if(clean && /[a-zа-я]/i.test(clean) && clean.length <= 40) name += " · " + clean.charAt(0).toUpperCase() + clean.slice(1);
+    return name;
+  }catch(e){ return url; }
+}
+function urlKey(url){ /* ключ для поиска дублей: без www и хвостового слэша */
+  try{
+    const p = new URL(url);
+    return (p.hostname.replace(/^www\./,"") + p.pathname.replace(/\/$/,"") + p.search).toLowerCase();
+  }catch(e){ return String(url).toLowerCase(); }
+}
+function faviconUrl(url){
+  return "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(domainOf(url)) + "&sz=64";
+}
+function parseTags(v){
+  let arr = [];
+  if(Array.isArray(v)) arr = v;
+  else if(typeof v === "string") arr = v.split(",");
+  else if(v) arr = [String(v)];
+  const seen = new Set(), out = [];
+  for(const t of arr){
+    const s = String(t).trim();
+    if(s && !seen.has(s.toLowerCase())){ seen.add(s.toLowerCase()); out.push(s); }
+  }
+  return out.slice(0, 12);
+}
+function toast(msg, ms){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => t.classList.add("hidden"), ms || 3200);
+}
+
+/* ================= Хранение ================= */
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw === null){ const seed = sampleBookmarks(); localStorage.setItem(STORAGE_KEY, JSON.stringify(seed)); return seed; }
+    const data = JSON.parse(raw);
+    const arr = Array.isArray(data) ? data : (data.bookmarks || []);
+    for(const b of arr){
+      b.folder = typeof b.folder === "string" ? b.folder.trim() : "";
+      if(!Array.isArray(b.tags)) b.tags = parseTags(b.tags || []);
+    }
+    return arr;
+  }catch(e){ return []; }
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks)); }
+  catch(e){ toast("Не удалось сохранить: переполнено хранилище браузера"); }
+}
+function loadCustomFolders(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(FOLDERS_KEY) || "[]");
+    return Array.isArray(arr) ? arr.map(x => String(x).trim()).filter(Boolean) : [];
+  }catch(e){ return []; }
+}
+function saveFolders(){
+  try{ localStorage.setItem(FOLDERS_KEY, JSON.stringify(customFolders)); }catch(e){}
+}
+function loadCollapsedFolders(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(COLLAPSED_KEY) || "[]");
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  }catch(e){ return new Set(); }
+}
+function saveCollapsedFolders(){
+  try{ localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsedFolders])); }catch(e){}
+}
+function allFolders(){
+  const out = [], seen = new Set();
+  const add = name => {
+    const n = String(name || "").trim(), k = n.toLowerCase();
+    if(n && !seen.has(k)){ seen.add(k); out.push(n); }
+  };
+  customFolders.forEach(add);
+  bookmarks.forEach(b => add(b.folder));
+  return out;
+}
+function registerFolder(name){
+  const n = String(name || "").trim();
+  if(n && !customFolders.some(f => f.toLowerCase() === n.toLowerCase())){
+    customFolders.push(n);
+    saveFolders();
+  }
+  return n;
+}
+function sampleBookmarks(){
+  const now = Date.now();
+  const mk = (title,url,description,tags,favorite,agoDays) => ({
+    id: uid() + title, title, url, description, tags, favorite,
+    folder: tags[0] || "",
+    createdAt: now - agoDays * 86400000, updatedAt: now - agoDays * 86400000
+  });
+  return [
+    mk("GitHub","https://github.com","Хостинг кода и репозитории проектов",["Разработка"],true,6),
+    mk("MDN Web Docs","https://developer.mozilla.org/ru/","Документация по HTML, CSS и JavaScript",["Разработка"],true,5),
+    mk("Википедия","https://ru.wikipedia.org","Свободная энциклопедия",["Справочники"],false,4),
+    mk("YouTube","https://www.youtube.com","Видео и каналы",["Видео"],false,3),
+    mk("Telegram Web","https://web.telegram.org","Мессенджер в браузере",["Мессенджеры"],false,2),
+    mk("Google Карты","https://maps.google.com","Карты и маршруты",["Карты"],false,1),
+  ];
+}
+
+/* ================= Рендер ================= */
+function tagCounts(){
+  const map = new Map();
+  for(const b of bookmarks) for(const t of (b.tags||[])) map.set(t, (map.get(t)||0) + 1);
+  return [...map.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],"ru"));
+}
+function currentList(){
+  const q = searchInput.value.trim().toLowerCase();
+  let list = bookmarks.filter(b => {
+    if(activeFolder === NO_FOLDER && b.folder) return false;
+    if(activeFolder !== ALL_FOLDERS && activeFolder !== NO_FOLDER && (b.folder || "") !== activeFolder) return false;
+    if(activeFilter === FAV && !b.favorite) return false;
+    if(activeFilter !== ALL && activeFilter !== FAV &&
+       !(b.tags||[]).some(t => t.toLowerCase() === activeFilter.toLowerCase())) return false;
+    if(!q) return true;
+    const hay = [b.title, b.url, b.description, b.folder || "", ...(b.tags||[])].join(" ").toLowerCase();
+    return q.split(/\s+/).every(word => hay.includes(word));
+  });
+  const by = {
+    manual: () => 0,
+    fav:    (a,b) => (b.favorite - a.favorite) || (b.createdAt - a.createdAt),
+    new:    (a,b) => b.createdAt - a.createdAt,
+    old:    (a,b) => a.createdAt - b.createdAt,
+    az:     (a,b) => String(a.title).localeCompare(String(b.title), "ru"),
+    domain: (a,b) => domainOf(a.url).localeCompare(domainOf(b.url)) || String(a.title).localeCompare(String(b.title), "ru"),
+  }[sortSelect.value] || (() => 0);
+  return list.sort(by);
+}
+function cardHtml(b){
+  const domain = domainOf(b.url);
+  const letter = escapeHtml((domain[0] || "?").toUpperCase());
+  const tags = (b.tags||[]).map(t =>
+    `<button class="tag" data-action="tag" data-tag="${escapeAttr(t)}" title="Фильтр по тегу">${escapeHtml(t)}</button>`).join("");
+  const folderPill = b.folder
+    ? `<button class="tag folder-pill" data-action="folder" data-folder="${escapeAttr(b.folder)}" title="Показать папку">📁 ${escapeHtml(b.folder)}</button>`
+    : "";
+  return `
+  <article class="card ${selectedIds.has(b.id) ? "selected" : ""}" draggable="${selectionMode ? "false" : "true"}" data-card-id="${escapeAttr(b.id)}">
+    <div class="card-top">
+      <div class="fav-wrap">
+        ${selectionMode ? `<input class="select-check" type="checkbox" data-action="select" data-id="${escapeAttr(b.id)}" ${selectedIds.has(b.id) ? "checked" : ""} aria-label="Выбрать ${escapeAttr(b.title)}">` : `<span class="drag-handle" title="Перетащите для изменения порядка">⠿</span>`}
+        <img class="favicon" src="${escapeAttr(faviconUrl(b.url))}" alt="" loading="lazy"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+        <div class="fav-fallback">${letter}</div>
+      </div>
+      <button class="star ${b.favorite ? "active" : ""}" data-action="fav" data-id="${b.id}"
+        title="${b.favorite ? "Убрать из избранного" : "В избранное"}">${b.favorite ? "★" : "☆"}</button>
+    </div>
+    <h3><a href="${escapeAttr(b.url)}" target="_blank" rel="noopener noreferrer" title="${escapeAttr(b.title)}">${escapeHtml(b.title)}</a></h3>
+    <a class="url" href="${escapeAttr(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.url)}</a>
+    ${b.description ? `<p class="desc">${escapeHtml(b.description)}</p>` : ""}
+    ${(folderPill || tags) ? `<div class="tags">${folderPill}${tags}</div>` : ""}
+    <div class="card-actions">
+      <a class="open-btn" href="${escapeAttr(b.url)}" target="_blank" rel="noopener noreferrer">Открыть ↗</a>
+      <button class="mini-btn" data-action="copy" data-id="${b.id}" title="Копировать ссылку">⧉</button>
+      <button class="mini-btn" data-action="edit" data-id="${b.id}" title="Редактировать">✎</button>
+      <button class="mini-btn danger" data-action="delete" data-id="${b.id}" title="Удалить">🗑</button>
+    </div>
+  </article>`;
+}
+function renderFolderChips(){
+  const counts = new Map();
+  for(const b of bookmarks){
+    const k = b.folder || NO_FOLDER;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const chips = [
+    {value: ALL_FOLDERS, label: "📁 Все папки", count: bookmarks.length},
+    ...allFolders().map(f => ({value: f, label: "📁 " + f, count: counts.get(f) || 0})),
+    {value: NO_FOLDER, label: "📂 Без папки", count: counts.get(NO_FOLDER) || 0},
+  ];
+  folderChipsEl.innerHTML =
+    chips.map(c =>
+      `<button class="chip folder ${activeFolder === c.value ? "active" : ""}" data-folder="${escapeAttr(c.value)}">${escapeHtml(c.label)}<span class="count">${c.count}</span></button>`
+    ).join("") +
+    `<button class="chip add-folder" data-action="add-folder">＋ Папка</button>`;
+}
+function groupedHtml(list){
+  if(!list.length) return "";
+  const groups = new Map();
+  for(const b of list){
+    const k = b.folder || "";
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(b);
+  }
+  const ordered = allFolders().filter(f => groups.has(f));
+  if(groups.has("")) ordered.push("");
+  for(const k of groups.keys()) if(!ordered.includes(k)) ordered.push(k);
+  return ordered.map(folder => {
+    const items = groups.get(folder);
+    const label = folder || "Без папки";
+    const collapsed = collapsedFolders.has(folder);
+    const actions = folder
+      ? `<span class="spacer"></span>
+         <button class="mini-btn" data-group-action="rename" data-folder="${escapeAttr(folder)}" title="Переименовать папку">✎</button>
+         <button class="mini-btn danger" data-group-action="delete-folder" data-folder="${escapeAttr(folder)}" title="Удалить папку">🗑</button>`
+      : "";
+    return `
+    <section class="folder-group">
+      <div class="folder-head">
+        <button class="folder-title" data-group-action="toggle" data-folder="${escapeAttr(folder)}"
+          title="${collapsed ? "Развернуть папку" : "Свернуть папку"}">
+          <span>${collapsed ? "▸" : "▾"}</span> 📁 ${escapeHtml(label)}
+          <span class="folder-count">${items.length}</span>
+        </button>
+        ${actions}
+      </div>
+      ${collapsed ? "" : `<div class="grid">${items.map(cardHtml).join("")}</div>`}
+    </section>`;
+  }).join("");
+}
+function render(){
+  const list = currentList();
+  for(const id of [...selectedIds]) if(!bookmarks.some(b => b.id === id)) selectedIds.delete(id);
+  renderFolderChips();
+  updateSelectionBar();
+
+  /* Чипы-фильтры */
+  const favCount = bookmarks.filter(b => b.favorite).length;
+  const chips = [
+    {value: ALL, label: "Все", count: bookmarks.length},
+    {value: FAV, label: "★ Избранное", count: favCount},
+    ...tagCounts().map(([t,c]) => ({value: t, label: t, count: c})),
+  ];
+  chipsEl.innerHTML = chips.map(c =>
+    `<button class="chip ${activeFilter === c.value ? "active" : ""}" data-filter="${escapeAttr(c.value)}">${escapeHtml(c.label)}<span class="count">${c.count}</span></button>`
+  ).join("");
+
+  statsEl.textContent =
+    `Всего закладок: ${bookmarks.length} · Папок: ${allFolders().length} · В избранном: ${favCount} · Тегов: ${tagCounts().length}` +
+    (list.length !== bookmarks.length ? ` · Показано: ${list.length}` : "");
+
+  groupsEl.innerHTML = groupedHtml(list);
+  const isEmpty = bookmarks.length === 0;
+  emptyEl.classList.toggle("hidden", list.length !== 0);
+  if(list.length === 0){
+    const inSpecificFolder = activeFolder !== ALL_FOLDERS &&
+      !(activeFolder === NO_FOLDER && !bookmarks.some(b => !b.folder));
+    if(isEmpty){
+      $("emptyTitle").textContent = "Пока нет закладок";
+      $("emptyText").textContent = "Добавьте первую ссылку (можно сразу указать папку) или импортируйте закладки из браузера (Chrome, Firefox, Edge).";
+    } else if(inSpecificFolder){
+      const folderLabel = activeFolder === NO_FOLDER ? "Без папки" : activeFolder;
+      $("emptyTitle").textContent = `В папке «${folderLabel}» пока пусто`;
+      $("emptyText").textContent = "Добавьте ссылку — не забудьте указать эту папку в форме, — или выберите другую папку выше.";
+    } else {
+      $("emptyTitle").textContent = "Ничего не нашлось";
+      $("emptyText").textContent = "Попробуйте другой запрос или сбросьте фильтры по папке и тегу.";
+    }
+    $("sampleBtn").classList.toggle("hidden", !(isEmpty && activeFolder === ALL_FOLDERS));
+  }
+}
+
+function updateSelectionBar(){
+  $("selectionBar").classList.toggle("hidden", !selectionMode);
+  $("selectedCount").textContent = selectedIds.size;
+  $("selectModeBtn").classList.toggle("primary", selectionMode);
+  const select = $("moveFolderSelect");
+  const current = select.value;
+  select.innerHTML = `<option value="">📁 Переместить в…</option><option value="${escapeAttr(NO_FOLDER)}">📂 Без папки</option>` +
+    allFolders().map(f => `<option value="${escapeAttr(f)}">📁 ${escapeHtml(f)}</option>`).join("");
+  if([...select.options].some(o => o.value === current)) select.value = current;
+}
+function setSelectionMode(enabled){
+  selectionMode = enabled;
+  if(!enabled) selectedIds.clear();
+  render();
+}
+function moveSelected(){
+  const destination = $("moveFolderSelect").value;
+  if(!destination){ toast("Выберите папку назначения"); return; }
+  if(!selectedIds.size){ toast("Сначала выберите закладки"); return; }
+  const folder = destination === NO_FOLDER ? "" : destination;
+  if(folder) registerFolder(folder);
+  const count = selectedIds.size;
+  bookmarks.forEach(b => { if(selectedIds.has(b.id)) b.folder = folder; });
+  selectedIds.clear(); save(); render();
+  toast(`Перемещено закладок: ${count}`);
+}
+function selectVisible(){
+  for(const b of currentList()) selectedIds.add(b.id);
+  render();
+}
+function deleteSelected(){
+  if(!selectedIds.size){ toast("Сначала выберите хотя бы одну закладку"); return; }
+  const count = selectedIds.size;
+  if(!confirm(`Удалить выбранные закладки (${count} шт.)?`)) return;
+  bookmarks = bookmarks.filter(b => !selectedIds.has(b.id));
+  selectedIds.clear(); save(); render(); toast(`Удалено закладок: ${count}`);
+}
+$("selectModeBtn").addEventListener("click", () => setSelectionMode(!selectionMode));
+$("selectAllBtn").addEventListener("click", selectVisible);
+$("clearSelectionBtn").addEventListener("click", () => { selectedIds.clear(); render(); });
+$("moveSelectedBtn").addEventListener("click", moveSelected);
+$("deleteSelectedBtn").addEventListener("click", deleteSelected);
+$("exitSelectBtn").addEventListener("click", () => setSelectionMode(false));
+/* ================= Drag & drop ================= */
+let draggedCard = null;
+let dragPlaceholder = null;
+function clearDragVisuals(){
+  document.querySelectorAll(".card.dragging,.card.drag-over").forEach(x => x.classList.remove("dragging","drag-over"));
+  if(dragPlaceholder){ dragPlaceholder.remove(); dragPlaceholder = null; }
+}
+function moveBookmarkToIndex(dragId, targetIndex){
+  const from = bookmarks.findIndex(b => b.id === dragId);
+  if(from < 0) return;
+  const [item] = bookmarks.splice(from, 1);
+  const index = Math.max(0, Math.min(targetIndex, bookmarks.length));
+  bookmarks.splice(index, 0, item);
+  sortSelect.value = "manual";
+  save(); render(); toast("Порядок сохранён", 1800);
+}
+function getDropIndex(e, grid){
+  const cards = [...grid.querySelectorAll(".card:not(.dragging)")];
+  let nearest = cards.length;
+  let bestDistance = Infinity;
+  cards.forEach((card, index) => {
+    const rect = card.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const distance = Math.hypot(e.clientX - centerX, e.clientY - centerY);
+    if(distance < bestDistance){ bestDistance = distance; nearest = e.clientY < centerY || (Math.abs(e.clientY - centerY) < rect.height / 2 && e.clientX < centerX) ? index : index + 1; }
+  });
+  return Math.max(0, Math.min(nearest, cards.length));
+}
+groupsEl.addEventListener("dragstart", e => {
+  const card = e.target.closest(".card");
+  if(!card || selectionMode) return;
+  draggedId = card.dataset.cardId;
+  draggedCard = card;
+  card.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", draggedId);
+});
+groupsEl.addEventListener("dragover", e => {
+  if(!draggedId || selectionMode) return;
+  const grid = e.target.closest(".grid");
+  if(!grid || !draggedCard || grid !== draggedCard.closest(".grid")) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  if(!dragPlaceholder){
+    dragPlaceholder = document.createElement("div");
+    dragPlaceholder.className = "drag-placeholder";
+  }
+  const index = getDropIndex(e, grid);
+  const cards = [...grid.querySelectorAll(".card:not(.dragging):not(.drag-placeholder)")];
+  if(index >= cards.length) grid.appendChild(dragPlaceholder); else grid.insertBefore(dragPlaceholder, cards[index]);
+});
+groupsEl.addEventListener("dragend", () => {
+  clearDragVisuals(); draggedId = null; draggedCard = null;
+});
+groupsEl.addEventListener("drop", e => {
+  if(!draggedId || selectionMode) return;
+  const grid = e.target.closest(".grid");
+  if(!grid || !draggedCard || grid !== draggedCard.closest(".grid")) return;
+  e.preventDefault();
+  const index = dragPlaceholder ? [...grid.children].indexOf(dragPlaceholder) : grid.children.length;
+  const visibleIds = [...grid.querySelectorAll(".card:not(.dragging)")].map(card => card.dataset.cardId);
+  const beforeId = visibleIds[index];
+  const globalIndex = beforeId ? bookmarks.findIndex(b => b.id === beforeId) : bookmarks.length;
+  clearDragVisuals();
+  moveBookmarkToIndex(draggedId, globalIndex < 0 ? bookmarks.length : globalIndex);
+  draggedId = null; draggedCard = null;
+});
+
+/* ================= Действия с папками ================= */
+function createFolder(){
+  const raw = prompt("Название новой папки:");
+  if(raw === null) return;
+  const name = raw.trim();
+  if(!name){ toast("Название папки не может быть пустым"); return; }
+  const existing = allFolders().find(f => f.toLowerCase() === name.toLowerCase());
+  if(existing){
+    activeFolder = existing; render();
+    toast(`Папка «${existing}» уже существует`);
+    return;
+  }
+  registerFolder(name);
+  activeFolder = name;
+  collapsedFolders.delete(name); saveCollapsedFolders();
+  render();
+  toast(`Папка «${name}» создана`);
+}
+function renameFolder(oldName){
+  const raw = prompt(`Новое название папки «${oldName}»`, oldName);
+  if(raw === null) return;
+  let newName = raw.trim();
+  if(!newName || newName === oldName) return;
+  const target = allFolders().find(f => f.toLowerCase() === newName.toLowerCase() && f !== oldName);
+  if(target){
+    if(!confirm(`Папка «${target}» уже существует. Объединить папки?`)) return;
+    newName = target;
+  }
+  for(const b of bookmarks) if(b.folder === oldName) b.folder = newName;
+  customFolders = customFolders.filter(f => f !== oldName);
+  registerFolder(newName);
+  if(collapsedFolders.delete(oldName)) collapsedFolders.add(newName);
+  if(activeFolder === oldName) activeFolder = newName;
+  save(); saveFolders(); saveCollapsedFolders(); render();
+  toast(`Папка переименована в «${newName}»`);
+}
+function deleteFolder(name){
+  const count = bookmarks.filter(b => b.folder === name).length;
+  const suffix = count ? `\nЗакладки из неё (${count} шт.) переместятся в «Без папки».` : "";
+  if(!confirm(`Удалить папку «${name}»?${suffix}`)) return;
+  for(const b of bookmarks) if(b.folder === name) b.folder = "";
+  customFolders = customFolders.filter(f => f !== name);
+  collapsedFolders.delete(name);
+  if(activeFolder === name) activeFolder = ALL_FOLDERS;
+  save(); saveFolders(); saveCollapsedFolders(); render();
+  toast(`Папка «${name}» удалена`);
+}
+function handleFolderAction(action, folder){
+  if(action === "toggle"){
+    if(collapsedFolders.has(folder)) collapsedFolders.delete(folder); else collapsedFolders.add(folder);
+    saveCollapsedFolders(); render();
+  } else if(action === "rename") renameFolder(folder);
+  else if(action === "delete-folder") deleteFolder(folder);
+}
+folderChipsEl.addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if(!btn) return;
+  if(btn.dataset.action === "add-folder"){ createFolder(); return; }
+  if(btn.dataset.folder !== undefined){ activeFolder = btn.dataset.folder; render(); }
+});
+
+/* ================= Действия с карточками ================= */
+groupsEl.addEventListener("click", async e => {
+  const gbtn = e.target.closest("[data-group-action]");
+  if(gbtn){ handleFolderAction(gbtn.dataset.groupAction, gbtn.dataset.folder); return; }
+  const btn = e.target.closest("[data-action]");
+  if(!btn) return;
+  const {action, id, tag} = btn.dataset;
+  if(action === "select"){
+    if(btn.checked) selectedIds.add(id); else selectedIds.delete(id);
+    btn.closest(".card").classList.toggle("selected", btn.checked);
+    updateSelectionBar();
+    return;
+  }
+  if(action === "tag"){ activeFilter = tag; render(); window.scrollTo({top: 0, behavior: "smooth"}); return; }
+  if(action === "folder"){ activeFolder = btn.dataset.folder; render(); window.scrollTo({top: 0, behavior: "smooth"}); return; }
+  const b = bookmarks.find(x => x.id === id);
+  if(!b) return;
+  if(action === "fav"){
+    b.favorite = !b.favorite; b.updatedAt = Date.now(); save(); render();
+  }
+  else if(action === "delete"){
+    if(!confirm(`Удалить закладку «${b.title}»?\n${b.url}`)) return;
+    bookmarks = bookmarks.filter(x => x.id !== id); save(); render(); toast("Закладка удалена");
+  }
+  else if(action === "edit"){ openEditor(b); }
+  else if(action === "copy"){
+    try{ await navigator.clipboard.writeText(b.url); toast("Ссылка скопирована"); }
+    catch(err){
+      const ta = document.createElement("textarea");
+      ta.value = b.url; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); toast("Ссылка скопирована"); }catch(_){ toast("Не удалось скопировать"); }
+      ta.remove();
+    }
+  }
+});
+chipsEl.addEventListener("click", e => {
+  const chip = e.target.closest("[data-filter]");
+  if(chip){ activeFilter = chip.dataset.filter; render(); }
+});
+  sortSelect.addEventListener("change", render);
+  $("logoLink").addEventListener("click", e => {
+  e.preventDefault();
+  activeFilter = ALL; activeFolder = ALL_FOLDERS; searchInput.value = ""; render(); searchInput.focus();
+});
+
+/* ================= Модальные окна ================= */
+function openModal(id){ $(id).classList.remove("hidden"); }
+function closeModal(id){ $(id).classList.add("hidden"); }
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-close]");
+  if(c) closeModal(c.dataset.close);
+  if(e.target.classList && e.target.classList.contains("overlay")) e.target.classList.add("hidden");
+});
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){ closeModal("bookmarkModal"); closeModal("dataModal"); }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
+    e.preventDefault(); searchInput.focus(); searchInput.select();
+  }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b"){
+    e.preventDefault(); openEditor(null);
+  }
+});
+
+/* ================= Добавление / редактирование ================= */
+function openEditor(b){
+  closeBulkEditor();
+  editingId = b ? b.id : null;
+  $("modalTitle").textContent = b ? "Редактировать закладку" : "Новая закладка";
+  $("folderList").innerHTML = allFolders().map(f => `<option value="${escapeAttr(f)}">`).join("");
+  $("fId").value    = b ? b.id : "";
+  $("fUrl").value   = b ? b.url : "";
+  $("fTitle").value = b ? b.title : "";
+  $("fFolder").value = b ? (b.folder || "")
+    : (activeFolder !== ALL_FOLDERS && activeFolder !== NO_FOLDER ? activeFolder : "");
+  $("fDesc").value  = b ? (b.description || "") : "";
+  $("fTags").value  = b ? (b.tags || []).join(", ") : "";
+  $("fFav").checked = b ? !!b.favorite : false;
+  checkDuplicate();
+  openModal("bookmarkModal");
+  setTimeout(() => $("fUrl").focus(), 30);
+}
+$("addBtn").addEventListener("click", () => openEditor(null));
+$("emptyAddBtn").addEventListener("click", () => openEditor(null));
+function openBulkEditor(){
+  editingId = null;
+  $("modalTitle").textContent = "Массовое добавление ссылок";
+  $("bookmarkForm").classList.add("bulk-mode");
+  $("bulkAddPanel").classList.remove("hidden");
+  $("bulkUrls").value = "";
+  const folder = activeFolder !== ALL_FOLDERS && activeFolder !== NO_FOLDER ? activeFolder : "";
+  $("bulkFolderLabel").textContent = folder || "Без папки";
+  openModal("bookmarkModal");
+  setTimeout(() => $("bulkUrls").focus(), 30);
+}
+function closeBulkEditor(){
+  $("bookmarkForm").classList.remove("bulk-mode");
+  $("bulkAddPanel").classList.add("hidden");
+}
+$("bulkAddBtn").addEventListener("click", openBulkEditor);
+$("bulkCancelBtn").addEventListener("click", () => { closeBulkEditor(); closeModal("bookmarkModal"); });
+$("bulkSaveBtn").addEventListener("click", () => {
+  const text = $("bulkUrls").value;
+  const matches = text.match(/(?:https?:\/\/|www\.)[^\s,;]+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s,;]*)?/gi) || [];
+  const urls = [...new Set(matches.map(normalizeUrl).filter(Boolean))];
+  if(!urls.length){ toast("Вставьте хотя бы одну корректную ссылку"); return; }
+  const folder = activeFolder !== ALL_FOLDERS && activeFolder !== NO_FOLDER ? activeFolder : "";
+  if(folder) registerFolder(folder);
+  const seen = new Set(bookmarks.map(b => urlKey(b.url)));
+  let added = 0;
+  for(const url of urls){
+    if(seen.has(urlKey(url))) continue;
+    seen.add(urlKey(url));
+    bookmarks.unshift({id: uid(), title: guessTitle(url), url, description: "", folder, tags: [], favorite: false, createdAt: Date.now(), updatedAt: Date.now()});
+    added++;
+  }
+  save(); closeBulkEditor(); closeModal("bookmarkModal"); render();
+  toast(`Добавлено ссылок: ${added}` + (added < urls.length ? `, пропущено дублей: ${urls.length - added}` : ""));
+});
+
+function checkDuplicate(){
+  const u = normalizeUrl($("fUrl").value);
+  const warn = $("dupWarn");
+  if(!u){ warn.classList.add("hidden"); return null; }
+  const dup = bookmarks.find(b => b.id !== editingId && urlKey(b.url) === urlKey(u));
+  if(dup){
+    warn.textContent = `⚠ Такая ссылка уже есть: «${dup.title}» (${dup.url}). Сохранить всё равно можно — нажми «Сохранить» ещё раз или измени адрес.`;
+    warn.classList.remove("hidden");
+  } else warn.classList.add("hidden");
+  return dup || null;
+}
+$("fUrl").addEventListener("input", checkDuplicate);
+
+$("bookmarkForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const url = normalizeUrl($("fUrl").value);
+  if(!url){ toast("Проверьте адрес: нужен корректный URL, например https://example.com"); $("fUrl").focus(); return; }
+  if(checkDuplicate() && !confirm("Такая ссылка уже есть в закладках. Добавить ещё одну такую же?")) return;
+
+  const data = {
+    title: $("fTitle").value.trim(),
+    url,
+    description: $("fDesc").value.trim(),
+    folder: $("fFolder").value.trim(),
+    tags: parseTags($("fTags").value),
+    favorite: $("fFav").checked,
+    updatedAt: Date.now(),
+  };
+  if(!data.title) data.title = domainOf(url);
+
+  if(editingId){
+    const b = bookmarks.find(x => x.id === editingId);
+    if(b) Object.assign(b, data);
+    toast("Закладка обновлена");
+  } else {
+    bookmarks.unshift({ id: uid(), createdAt: Date.now(), ...data });
+    toast("Закладка добавлена");
+  }
+  registerFolder(data.folder);
+  save(); render(); closeModal("bookmarkModal");
+});
+
+/* ================= Экспорт ================= */
+function download(filename, content, type){
+  const blob = new Blob([content], {type: type + ";charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function exportData(){
+  return {
+    app: "My Bookmarks (GitHub Pages)",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    bookmarks: bookmarks.map(b => ({
+      title: b.title, url: b.url, description: b.description || "",
+      folder: b.folder || "", tags: b.tags || [], favorite: !!b.favorite,
+      createdAt: b.createdAt ? new Date(b.createdAt).toISOString() : undefined,
+    })),
+  };
+}
+function bytesToBase64(bytes){
+  let binary = "";
+  const chunk = 0x8000;
+  for(let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  return btoa(binary);
+}
+function base64ToBytes(value){
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+/* Это не парольная защита: ключ встроен в приложение и нужен только для того,
+   чтобы экспорт не хранился обычным читаемым текстом. */
+const EXPORT_SECRET = "my-bookmarks-local-export-v1-7f3a9c2d";
+async function deriveEncryptionKey(salt){
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(EXPORT_SECRET), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256"},
+    material, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]
+  );
+}
+async function encryptExport(data){
+  if(!crypto.subtle) throw new Error("Web Crypto API недоступен");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveEncryptionKey(salt);
+  const encoded = new TextEncoder().encode(JSON.stringify(data));
+  const ciphertext = await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, encoded);
+  return {
+    format: "my-bookmarks-encrypted",
+    version: 1,
+    algorithm: "AES-GCM",
+    kdf: "PBKDF2-SHA-256",
+    iterations: 210000,
+    salt: bytesToBase64(salt), iv: bytesToBase64(iv),
+    data: bytesToBase64(new Uint8Array(ciphertext)),
+  };
+}
+async function decryptExport(wrapper){
+  if(!wrapper || wrapper.format !== "my-bookmarks-encrypted" || !wrapper.salt || !wrapper.iv || !wrapper.data){
+    throw new Error("Неподдерживаемый зашифрованный файл");
+  }
+  const salt = base64ToBytes(wrapper.salt), iv = base64ToBytes(wrapper.iv);
+  const key = await deriveEncryptionKey(salt);
+  const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv}, key, base64ToBytes(wrapper.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+$("exportJsonBtn").addEventListener("click", () => {
+  if(!bookmarks.length){ toast("Нечего экспортировать — список закладок пуст"); return; }
+  download("bookmarks.json", JSON.stringify(exportData(), null, 2), "application/json");
+  toast(`Экспортировано закладок: ${bookmarks.length}`);
+});
+$("exportEncryptedBtn").addEventListener("click", async () => {
+  if(!bookmarks.length){ toast("Нечего экспортировать — список закладок пуст"); return; }
+  try{
+    const encrypted = await encryptExport(exportData());
+    download("bookmarks.encrypted.json", JSON.stringify(encrypted, null, 2), "application/json");
+    toast(`Зашифровано закладок: ${bookmarks.length}`);
+  }catch(e){ toast("Не удалось зашифровать экспорт"); }
+});
+$("exportHtmlBtn").addEventListener("click", () => {
+  if(!bookmarks.length){ toast("Нечего экспортировать — список закладок пуст"); return; }
+  const groups = new Map();
+  for(const b of bookmarks){
+    const key = b.folder || "Без папки";
+    if(!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(b);
+  }
+  let html = '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n' +
+    '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n' +
+    '<TITLE>Закладки</TITLE>\n<H1>Закладки</H1>\n<DL><p>\n';
+  for(const [group, items] of groups){
+    html += `    <DT><H3 ADD_DATE="${Math.floor(Date.now()/1000)}">${escapeHtml(group)}</H3>\n    <DL><p>\n`;
+    for(const b of items){
+      const ts = b.createdAt ? Math.floor(new Date(b.createdAt).getTime()/1000) : Math.floor(Date.now()/1000);
+      html += `        <DT><A HREF="${escapeAttr(b.url)}" ADD_DATE="${ts}">${escapeHtml(b.title)}</A>\n`;
+      if(b.description) html += `        <DD>${escapeHtml(b.description)}\n`;
+    }
+    html += "    </DL><p>\n";
+  }
+  html += "</DL><p>\n";
+  download("bookmarks.html", html, "text/html");
+  toast(`Экспортировано закладок: ${bookmarks.length} (файл для импорта в браузер)`);
+});
+
+/* ================= Импорт ================= */
+function parseImportedItem(it){
+  const url = normalizeUrl(it.url || it.href || it.link || "");
+  if(!url) return null;
+  let createdAt = it.createdAt || it.dateAdded || it.add_date || null;
+  if(typeof createdAt === "string") createdAt = Date.parse(createdAt);
+  if(typeof createdAt === "number" && createdAt > 0 && createdAt < 1e11) createdAt *= 1000; /* секунды -> мс */
+  if(!createdAt || isNaN(createdAt)) createdAt = Date.now();
+  return {
+    id: uid() + Math.random().toString(36).slice(2,7),
+    title: String(it.title || it.name || "").trim() || domainOf(url),
+    url,
+    description: String(it.description || it.desc || it.notes || "").trim(),
+    folder: String(it.folder || it.directory || it.group || "").trim(),
+    tags: parseTags(it.tags || it.tag || it.category || it.categories || []),
+    favorite: !!(it.favorite || it.favourite || it.starred),
+    createdAt, updatedAt: createdAt,
+  };
+}
+function parseJsonBookmarks(text){
+  const data = JSON.parse(text);
+  const arr = Array.isArray(data) ? data : (data.bookmarks || data.items || null);
+  if(!Array.isArray(arr)) throw new Error("Неподходящий JSON");
+  return arr.map(parseImportedItem).filter(Boolean);
+}
+const GENERIC_FOLDERS = new Set([
+  "bookmarks","bookmarks menu","bookmarks toolbar","menu","toolbar","other bookmarks",
+  "закладки","меню закладок","панель закладок","другие закладки","другое"
+]);
+function parseHtmlBookmarks(text){
+  const doc = new DOMParser().parseFromString(text, "text/html");
+  const items = [];
+  let folder = "";
+  for(const el of doc.querySelectorAll("h3, a, dd")){
+    const tag = el.tagName.toLowerCase();
+    if(tag === "h3"){ folder = (el.textContent || "").trim(); }
+    else if(tag === "dd"){
+      if(items.length) items[items.length-1].description = (el.textContent || "").trim();
+    } else {
+      const href = el.getAttribute("href") || "";
+      if(!/^https?:\/\//i.test(href) && !href.startsWith("//")) continue;
+        const folderName = folder && !GENERIC_FOLDERS.has(folder.toLowerCase()) ? folder : "";
+      const ts = el.getAttribute("add_date");
+      items.push(parseImportedItem({
+        title: (el.textContent || "").trim(),
+        url: href,
+        folder: folderName,
+        add_date: ts ? parseInt(ts, 10) : null,
+      }));
+    }
+  }
+  return items.filter(Boolean);
+}
+function parseTextBookmarks(text){
+  const items = [];
+  for(const line of text.split(/\r?\n/)){
+    const t = line.trim();
+    if(!t) continue;
+    const m = t.match(/https?:\/\/[^\s"'<>]+|[\w.-]+\.[a-z]{2,}(?:\/\S*)?/i);
+    if(!m) continue;
+    const url = normalizeUrl(m[0]);
+    if(!url) continue;
+    const title = t.replace(m[0], "").replace(/^[-–—|:]\s*/, "").trim();
+    items.push(parseImportedItem({title, url}));
+  }
+  return items.filter(Boolean);
+}
+function parseImport(text){
+  const trimmed = text.trim();
+  if(trimmed.startsWith("{") || trimmed.startsWith("[")){
+    try{ return parseJsonBookmarks(trimmed); }catch(e){ /* fall through */ }
+  }
+  if(/<a\s/i.test(text)) return parseHtmlBookmarks(text);
+  return parseTextBookmarks(text);
+}
+async function importFile(file){
+  if(!file) return;
+  let items;
+  try{
+    const text = await file.text();
+    let parsed = null;
+    try{ parsed = JSON.parse(text); }catch(e){}
+    if(parsed && parsed.format === "my-bookmarks-encrypted"){
+      const decrypted = await decryptExport(parsed);
+      items = parseJsonBookmarks(JSON.stringify(decrypted));
+    } else {
+      items = parseImport(text);
+    }
+  }catch(e){
+    const message = e && e.name === "OperationError"
+      ? "Зашифрованный файл повреждён или создан другой версией приложения"
+      : "Не удалось прочитать файл. Поддерживаются .json, .encrypted.json, .html из браузера и .txt";
+    toast(message);
+    return;
+  }
+  if(!items || !items.length){
+    toast("В файле не нашлось закладок с корректными адресами");
+    return;
+  }
+  const mode = (document.querySelector('input[name="importMode"]:checked') || {}).value || "merge";
+  if(mode === "replace"){
+    if(!confirm(`Заменить все закладки?\nБудет импортировано: ${items.length}\nТекущих закладок (будут удалены): ${bookmarks.length}`)) return;
+    bookmarks = items;
+    save(); render(); closeModal("dataModal");
+    toast(`Импортировано закладок: ${items.length}`);
+    return;
+  }
+  const seen = new Set(bookmarks.map(b => urlKey(b.url)));
+  let added = 0, skipped = 0;
+  for(const it of items){
+    registerFolder(it.folder);
+    const k = urlKey(it.url);
+    if(seen.has(k)){ skipped++; continue; }
+    seen.add(k); bookmarks.push(it); added++;
+  }
+  save(); render(); closeModal("dataModal");
+  toast(`Импорт завершён: добавлено ${added}` + (skipped ? `, пропущено дублей: ${skipped}` : ""));
+}
+
+$("dataBtn").addEventListener("click", () => openModal("dataModal"));
+$("emptyImportBtn").addEventListener("click", () => openModal("dataModal"));
+$("chooseFileBtn").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", e => { importFile(e.target.files[0]); e.target.value = ""; });
+
+/* Перетаскивание файла в окно */
+const dropZone = $("dropZone"), dropHint = $("dropHint");
+let dragDepth = 0;
+function hasFiles(e){ return e.dataTransfer && [...e.dataTransfer.types].includes("Files"); }
+window.addEventListener("dragenter", e => { if(hasFiles(e)){ e.preventDefault(); dragDepth++; dropHint.classList.remove("hidden"); } });
+window.addEventListener("dragover",  e => { if(hasFiles(e)) e.preventDefault(); });
+window.addEventListener("dragleave", e => { if(hasFiles(e)){ dragDepth = Math.max(0, dragDepth-1); if(!dragDepth) dropHint.classList.add("hidden"); } });
+window.addEventListener("drop", e => {
+  if(!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; dropHint.classList.add("hidden");
+  importFile(e.dataTransfer.files[0]);
+});
+["dragover","dragleave","drop"].forEach(ev => dropZone.addEventListener(ev, e => {
+  e.preventDefault();
+  dropZone.classList.toggle("drag", ev === "dragover");
+  if(ev === "drop") importFile(e.dataTransfer.files[0]);
+}));
+dropZone.addEventListener("click", e => { if(e.target !== $("chooseFileBtn")) $("fileInput").click(); });
+dropZone.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("fileInput").click(); } });
+
+$("clearBtn").addEventListener("click", () => {
+  if(!bookmarks.length){ toast("Список закладок уже пуст"); return; }
+  if(!confirm(`Удалить ВСЕ закладки (${bookmarks.length} шт.)?\nПеред этим рекомендуется сделать экспорт в JSON.`)) return;
+  if(!confirm("Точно удалить всё? Это действие нельзя отменить.")) return;
+  bookmarks = []; activeFilter = ALL; save(); render(); closeModal("dataModal");
+  toast("Все закладки удалены");
+});
+$("sampleBtn").addEventListener("click", () => {
+  const samples = sampleBookmarks().filter(s => !bookmarks.some(b => urlKey(b.url) === urlKey(s.url)));
+  bookmarks = samples.concat(bookmarks);
+  save(); render();
+  toast(samples.length ? `Добавлено примеров: ${samples.length}` : "Примеры уже есть в закладках");
+});
+
+/* ================= Тема ================= */
+function applyTheme(theme){
+  document.documentElement.setAttribute("data-theme", theme);
+  $("themeBtn").textContent = theme === "dark" ? "☀️" : "🌙";
+}
+(function initTheme(){
+  let saved = null;
+  try{ saved = localStorage.getItem(THEME_KEY); }catch(e){}
+  const theme = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  applyTheme(theme);
+})();
+$("themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try{ localStorage.setItem(THEME_KEY, next); }catch(e){}
+});
+
+/* ================= Старт ================= */
+render();
+if(bookmarks.length && !localStorage.getItem(STORAGE_KEY + "-seen")){
+  try{ localStorage.setItem(STORAGE_KEY + "-seen", "1"); }catch(e){}
+  setTimeout(() => toast("Загружены примеры закладок — удалите их кнопкой 🗑 или добавьте свои через «＋ Добавить ссылку»"), 400);
+}
+</script>
+</body>
+</html>
